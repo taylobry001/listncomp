@@ -1,0 +1,225 @@
+# =============================================================
+#  U4B1 ACTIVITY — Dungeon Analytics Console
+# =============================================================
+
+raw_heroes = [
+    {"name": "Aria",   "level": "15",  "class": "Mage",    "hp": "120"},
+    {"name": "Brom",   "level": "7",   "class": "Warrior", "hp": "200"},
+    {"name": "Caela",  "level": "??",  "class": "Rogue",   "hp": "90"},
+    {"name": "Dex",    "level": "0",   "class": "Archer",  "hp": "110"},
+    {"name": "Elowen", "level": "22",  "class": "Paladin", "hp": "180"},
+    {"name": 42,       "level": "5",   "class": "Bard",    "hp": "95"},
+    {"name": "Fynn",   "level": "100", "class": "Ranger",  "hp": "130"},
+    {"name": "Gara",   "level": "11",  "class": "Druid",   "hp": "160"},
+]
+
+raw_monsters = [
+    {"name": "Goblin",   "hp": 30,  "gold": "8",      "zone": "Forest"},
+    {"name": "Troll",    "hp": 85,  "gold": "twenty", "zone": "Bridge"},
+    {"name": "Skeleton", "hp": 20,  "gold": "15",     "zone": "Crypt"},
+    {"name": "Dragon",   "hp": 200, "gold": "500",    "zone": "Peak"},
+    {"name": "Bat",      "hp": 10,  "gold": "2",      "zone": "Cave"},
+    {"name": "Wraith",   "hp": 60,  "gold": "N/A",    "zone": "Crypt"},
+    {"name": "Ogre",     "hp": 110, "gold": "45",     "zone": "Forest"},
+    {"name": "Slime",    "hp": 15,  "gold": "1",      "zone": "Cave"},
+]
+
+round_scores = [
+    {"name": "Aria",   "score": "4200"},
+    {"name": "Brom",   "score": "three thousand"},
+    {"name": "Caela",  "score": "3750"},
+    {"name": "Gara",   "score": ""},
+    {"name": "Elowen", "score": "5100"},
+]
+
+
+# =============================================================
+# PART 1 — EXCEPTIONS
+# =============================================================
+
+print("=" * 55)
+print("PART 1: EXCEPTIONS")
+print("=" * 55)
+
+
+def safe_parse_float(value):
+    try:
+        return float(value)
+    except (ValueError, TypeError):
+        return None
+
+
+print(safe_parse_float("3.14"))
+print(safe_parse_float("oops"))
+print(safe_parse_float(None))
+
+
+# ================= TASK 1 =================
+
+def safe_parse_int(value):
+    try:
+        return int(value)
+    except (ValueError, TypeError):
+        return None
+
+
+print("\n--- Task 1: safe_parse_int ---")
+print(safe_parse_int("15"))
+print(safe_parse_int("??"))
+print(safe_parse_int(None))
+
+
+# ================= TASK 2 =================
+
+def validate_hero(hero):
+
+    if not isinstance(hero["name"], str):
+        raise TypeError("Name must be a string.")
+
+    try:
+        level = int(hero["level"])
+    except ValueError:
+        raise ValueError(f"Invalid level: {hero['level']}")
+
+    if level < 1 or level > 99:
+        raise ValueError(f"Invalid level: {hero['level']}")
+
+    hero["level"] = level
+    return hero
+
+
+print("\n--- Task 2: validate_hero ---")
+for test in [raw_heroes[0], raw_heroes[2], raw_heroes[5]]:
+    try:
+        print(validate_hero(test.copy()))
+    except (TypeError, ValueError) as e:
+        print(f"Skipping hero: {e}")
+
+
+# ================= TASK 3 =================
+
+def load_roster(raw_list):
+    valid = []
+
+    for hero in raw_list:
+        try:
+            cleaned = validate_hero(hero.copy())
+            valid.append(cleaned)
+        except (TypeError, ValueError):
+            pass
+
+    return valid
+
+
+print("\n--- Task 3: load_roster ---")
+roster = load_roster(raw_heroes)
+print(f"Loaded {len(roster)} valid heroes.")
+print([h["name"] for h in roster])
+
+
+# =============================================================
+# PART 2 — LIST COMPREHENSIONS
+# =============================================================
+
+print("\n" + "=" * 55)
+print("PART 2: LIST COMPREHENSIONS")
+print("=" * 55)
+
+boss_names = [m["name"].upper() for m in raw_monsters if m["hp"] > 50]
+print("Bosses:", boss_names)
+
+
+print("\n--- Task 4: Monster comprehensions ---")
+
+zone_list = [m["zone"] for m in raw_monsters
+             if m["zone"] == "Crypt" or m["zone"] == "Cave"]
+
+gold_values = [
+    safe_parse_int(m["gold"])
+    for m in raw_monsters
+    if safe_parse_int(m["gold"]) is not None
+]
+
+print("Zone list:", zone_list)
+print("Gold values:", gold_values)
+
+
+# ================= TASK 5 =================
+
+def build_leaderboard(scores):
+
+    parsed = [
+        (entry["name"], safe_parse_int(entry["score"]))
+        for entry in scores
+        if safe_parse_int(entry["score"]) is not None
+    ]
+
+    sorted_board = sorted(parsed, key=lambda x: x[1], reverse=True)
+    return sorted_board
+
+
+print("\n--- Task 5: build_leaderboard ---")
+board = build_leaderboard(round_scores)
+print("Leaderboard:")
+for rank, (name, score) in enumerate(board, start=1):
+    print(f"  {rank}. {name:<8} — {score}")
+
+
+# =============================================================
+# PART 3 — COMBINED CHALLENGE
+# =============================================================
+
+print("\n" + "=" * 55)
+print("PART 3: COMBINED CHALLENGE")
+print("=" * 55)
+
+
+# ================= TASK 6 =================
+
+def round_report(monsters):
+
+    if not monsters:
+        raise ValueError("Cannot report on an empty round.")
+
+    dangerous = [m["name"] for m in monsters if m["hp"] > 50]
+
+    total_gold = sum(
+        safe_parse_int(m["gold"])
+        for m in monsters
+        if safe_parse_int(m["gold"]) is not None
+    )
+
+    zone_counts = {}
+    for m in monsters:
+        zone = m["zone"]
+        if zone in zone_counts:
+            zone_counts[zone] += 1
+        else:
+            zone_counts[zone] = 1
+
+    avg_hp = round(sum(m["hp"] for m in monsters) / len(monsters), 1)
+
+    return {
+        "dangerous": dangerous,
+        "total_gold": total_gold,
+        "zone_counts": zone_counts,
+        "avg_hp": avg_hp
+    }
+
+
+print("\n--- Task 6: round_report ---")
+try:
+    report = round_report(raw_monsters)
+    print("Dangerous:", report["dangerous"])
+    print("Total gold:", report["total_gold"])
+    print("Zone counts:", report["zone_counts"])
+    print("Avg HP:", report["avg_hp"])
+except ValueError as e:
+    print(f"Error: {e}")
+
+print("\nEmpty round test:")
+try:
+    round_report([])
+except ValueError as e:
+    print(f"Error caught: {e}")
+
